@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8" />
@@ -109,6 +109,8 @@
   .tag-descanso{background:#6b7280}
   .tag-vacaciones{background:#0ea5e9}
   .tag-reconocimiento_ruta{background:#7c3aed}
+  .tag-dia_no_remunerado{background:#b45309}
+  .tag-calamidad{background:#be123c}
   .tag-pendiente{background:#9ca3af}
   tr.ficho-sandiego td{background:#16a34a !important;color:#fff !important;font-weight:700}
   tr.ficho-expos td{background:#2563eb !important;color:#fff !important;font-weight:700}
@@ -283,6 +285,44 @@
   .status-no_turns{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
   .converter-frame{
     width:100%;height:72vh;border:1px solid #d1d5db;border-radius:12px;background:#fff;
+  }
+  .consulta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .consulta-box{border:1px solid #dbe3f0;border-radius:10px;padding:10px;background:#fbfdff}
+  .consulta-box h4{margin:0 0 8px}
+  .consulta-mini{font-size:12px;color:#64748b}
+  .gantt-wrap{border:1px solid #dbe3f0;border-radius:10px;padding:10px;background:#fbfdff;margin-top:12px}
+  .gantt-day{margin:0 0 10px}
+  .gantt-day-title{
+    font-size:13px;font-weight:800;color:#1e3a8a;background:#eef6ff;border:1px solid #bfdbfe;
+    border-radius:8px;padding:6px 10px;margin-bottom:8px;
+  }
+  .gantt-row{
+    display:grid;grid-template-columns:280px 1fr;gap:8px;align-items:center;
+    margin-bottom:6px;
+  }
+  .gantt-label{
+    font-size:12px;line-height:1.25;padding:6px 8px;border:1px solid #dbe3f0;border-radius:8px;background:#fff;
+  }
+  .gantt-track{
+    position:relative;height:28px;border:1px solid #dbe3f0;border-radius:8px;overflow:hidden;
+    background:
+      linear-gradient(90deg, rgba(148,163,184,.22) 1px, transparent 1px) 0 0/5% 100%,
+      #fff;
+  }
+  .gantt-bar{
+    position:absolute;top:4px;height:20px;border-radius:999px;padding:0 8px;
+    display:flex;align-items:center;font-size:11px;font-weight:700;color:#0f172a;white-space:nowrap;
+    background:linear-gradient(90deg,#bfdbfe,#93c5fd);border:1px solid #60a5fa;
+  }
+  .gantt-bar.ficho{
+    background:linear-gradient(90deg,#2563eb,#1d4ed8);color:#fff;border-color:#1d4ed8;
+  }
+  .gantt-empty{
+    padding:12px;text-align:center;color:#64748b;font-size:12px;border:1px dashed #cbd5e1;border-radius:8px;background:#fff;
+  }
+  @media (max-width: 980px){
+    .consulta-grid{grid-template-columns:1fr}
+    .gantt-row{grid-template-columns:1fr}
   }
 
   .workflow{
@@ -534,6 +574,7 @@
         <div class="tabs">
           <div class="tab active" data-tab="programacion">Turnos del dia</div>
           <div class="tab" data-tab="novedades">Estados del personal</div>
+          <div class="tab" data-tab="consulta">Consulta por fechas</div>
           <div class="tab" data-tab="debugsupabase">Diagnostico Supabase</div>
         </div>
         
@@ -577,6 +618,55 @@
                 <!-- Se llena dinamicamente -->
               </tbody>
             </table>
+          </div>
+        </div>
+
+        <!-- Contenido Consulta por fechas -->
+        <div id="tab-consulta" class="tab-content">
+          <div class="row" style="margin-bottom:10px">
+            <label class="consulta-mini" for="consultaFrom">Desde</label>
+            <input id="consultaFrom" type="date" />
+            <label class="consulta-mini" for="consultaTo">Hasta</label>
+            <input id="consultaTo" type="date" />
+            <button class="btn btn-ghost" id="btnApplyConsulta">Ver resumen</button>
+          </div>
+          <div class="stats-bar" id="consultaSummaryBar">
+            <span>Base: <strong id="consultaBaseLabel">-</strong></span>
+            <span>Programados: <strong id="consultaProgramadosCount">0</strong></span>
+            <span>Estados personal: <strong id="consultaEstadosCount">0</strong></span>
+          </div>
+          <div class="consulta-grid">
+            <div class="consulta-box">
+              <h4>Conductores programados</h4>
+              <div style="overflow:auto;max-height:46vh">
+                <table id="consultaProgramadosTable">
+                  <thead>
+                    <tr><th>Conductor</th><th>Turnos</th><th>Fechas</th></tr>
+                  </thead>
+                  <tbody id="consultaProgramadosBody">
+                    <tr><td colspan="3" class="muted" style="text-align:center;padding:12px">Sin datos.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="consulta-box">
+              <h4>Estados del personal</h4>
+              <div style="overflow:auto;max-height:46vh">
+                <table id="consultaEstadosTable">
+                  <thead>
+                    <tr><th>Fecha</th><th>Conductor</th><th>Estado</th></tr>
+                  </thead>
+                  <tbody id="consultaEstadosBody">
+                    <tr><td colspan="3" class="muted" style="text-align:center;padding:12px">Sin datos.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="gantt-wrap">
+            <h4 style="margin:0 0 8px">Vista operativa (timeline)</h4>
+            <div class="consulta-mini" style="margin-bottom:8px">Muestra vehiculo programado y destaca fichos de salida por fecha.</div>
+            <div id="consultaTimeline"></div>
           </div>
         </div>
 
@@ -811,7 +901,7 @@ function isBaseOperator(){
 function extractConductorName(val){
   if (!val) return '';
   if (norm(val) === UNASSIGNED_LABEL) return '';
-  const match = String(val).match(/^(.*?)\s*\[(DISPONIBLE|INCAPACITADO|PERMISO|DESCANSO|VACACIONES|RECONOCIMIENTO DE RUTA)\]\s*$/);
+  const match = String(val).match(/^(.*?)\s*\[(DISPONIBLE|INCAPACITADO|PERMISO|DESCANSO|VACACIONES|RECONOCIMIENTO DE RUTA|DIA NO REMUNERADO|CALAMIDAD)\]\s*$/);
   return match ? match[1].trim() : String(val).trim();
 }
 
@@ -1568,6 +1658,8 @@ const NOVEDADES = {
   DESCANSO: { class: 'descanso', color: '#6b7280', label: 'Descanso' },
   VACACIONES: { class: 'vacaciones', color: '#0ea5e9', label: 'Vacaciones' },
   "RECONOCIMIENTO DE RUTA": { class: 'reconocimiento_ruta', color: '#7c3aed', label: 'Reconocimiento de ruta' },
+  "DIA NO REMUNERADO": { class: 'dia_no_remunerado', color: '#b45309', label: 'Dia no remunerado' },
+  CALAMIDAD: { class: 'calamidad', color: '#be123c', label: 'Calamidad' },
   PENDIENTE: { class: 'pendiente', color: '#9ca3af', label: 'Pendiente' }
 };
 
@@ -1600,6 +1692,15 @@ const stepSelectDate = document.getElementById("stepSelectDate");
 const stepAssignDrivers = document.getElementById("stepAssignDrivers");
 const stepRegisterStates = document.getElementById("stepRegisterStates");
 const workflowNote = document.getElementById("workflowNote");
+const consultaFrom = document.getElementById("consultaFrom");
+const consultaTo = document.getElementById("consultaTo");
+const btnApplyConsulta = document.getElementById("btnApplyConsulta");
+const consultaBaseLabel = document.getElementById("consultaBaseLabel");
+const consultaProgramadosCount = document.getElementById("consultaProgramadosCount");
+const consultaEstadosCount = document.getElementById("consultaEstadosCount");
+const consultaProgramadosBody = document.getElementById("consultaProgramadosBody");
+const consultaEstadosBody = document.getElementById("consultaEstadosBody");
+const consultaTimeline = document.getElementById("consultaTimeline");
 const adminComplianceCard = document.getElementById("adminComplianceCard");
 const adminComplianceDate = document.getElementById("adminComplianceDate");
 const adminComplianceBody = document.getElementById("adminComplianceBody");
@@ -2194,6 +2295,228 @@ function getAllBasesInProgramacion(){
   return Array.from(bases).sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
 }
 
+function ensureConsultaDateDefaults(){
+  if (!consultaFrom || !consultaTo) return;
+  const dates = getAvailableDatesForCurrentBase();
+  if (!dates.length) {
+    consultaFrom.value = "";
+    consultaTo.value = "";
+    return;
+  }
+  if (!consultaFrom.value || !dates.includes(consultaFrom.value)) consultaFrom.value = dates[0];
+  if (!consultaTo.value || !dates.includes(consultaTo.value)) consultaTo.value = dates[dates.length - 1];
+  if (consultaFrom.value > consultaTo.value) {
+    const tmp = consultaFrom.value;
+    consultaFrom.value = consultaTo.value;
+    consultaTo.value = tmp;
+  }
+}
+
+function renderConsultaBaseView(){
+  if (!consultaProgramadosBody || !consultaEstadosBody) return;
+  const base = getBaseCanonical(currentBase);
+  consultaProgramadosBody.innerHTML = "";
+  consultaEstadosBody.innerHTML = "";
+  consultaBaseLabel.textContent = base ? formatBaseLabel(base) : "-";
+  if (!base) {
+    consultaProgramadosBody.innerHTML = `<tr><td colspan="3" class="muted" style="text-align:center;padding:12px">Selecciona una base.</td></tr>`;
+    consultaEstadosBody.innerHTML = `<tr><td colspan="3" class="muted" style="text-align:center;padding:12px">Selecciona una base.</td></tr>`;
+    if (consultaTimeline) consultaTimeline.innerHTML = `<div class="gantt-empty">Selecciona una base para visualizar el timeline.</div>`;
+    consultaProgramadosCount.textContent = "0";
+    consultaEstadosCount.textContent = "0";
+    return;
+  }
+
+  ensureConsultaDateDefaults();
+  const fromIso = normalizeDateToISO(consultaFrom?.value || "");
+  const toIso = normalizeDateToISO(consultaTo?.value || "");
+  const isInRange = (iso) => {
+    if (!iso) return false;
+    if (fromIso && iso < fromIso) return false;
+    if (toIso && iso > toIso) return false;
+    return true;
+  };
+
+  const baseKey = getBaseKey();
+  const fechaKey = getFechaKey();
+  const numeroKey = getHeaderKeyByNorm(["#"]);
+  const puestoKey = getHeaderKeyByNorm(["PUESTO"]);
+  const vehiculoKey = getHeaderKeyByNorm(["VEH", "VEHICULO", "VEHÍCULO", "MOVIL", "MÓVIL"]);
+  const horaFinKey = getHeaderKeyByNorm(["HORA FIN", "HORA FINAL"]);
+  const headerSet = new Set();
+  rows.slice(0, 200).forEach(r => Object.keys(r || {}).forEach(k => headerSet.add(k)));
+  const { key1: horaInicio1Key, key2: horaInicio2Key } = inferInicioKeysFromList(Array.from(headerSet));
+  const { key1, key2 } = getConductorKeysFromRows();
+  const programmedMap = new Map(); // name -> { turns, dates:Set }
+  rows.forEach(r => {
+    const rowBase = getRowCanonicalBase(r, baseKey);
+    if (rowBase !== base) return;
+    const rowDate = normalizeDateToISO(fechaKey ? r[fechaKey] : "");
+    if (!isInRange(rowDate)) return;
+    if (isFichoRowByContent(r)) return;
+    [key1, key2].forEach(k => {
+      if (!k) return;
+      const name = extractConductorName(r[k] || "");
+      if (!name) return;
+      const keyName = norm(name);
+      const item = programmedMap.get(keyName) || { name, turns: 0, dates: new Set() };
+      item.turns += 1;
+      if (rowDate) item.dates.add(rowDate);
+      programmedMap.set(keyName, item);
+    });
+  });
+
+  const programados = Array.from(programmedMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  if (!programados.length) {
+    consultaProgramadosBody.innerHTML = `<tr><td colspan="3" class="muted" style="text-align:center;padding:12px">Sin conductores programados en el rango.</td></tr>`;
+  } else {
+    programados.forEach(p => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${p.name}</td>
+        <td style="text-align:center">${p.turns}</td>
+        <td>${Array.from(p.dates).sort().map(excelDateToReadable).join(", ")}</td>
+      `;
+      consultaProgramadosBody.appendChild(tr);
+    });
+  }
+
+  const estados = (novedades || [])
+    .filter(n => sameBase(n.base, base) && isInRange(normalizeDateToISO(n.fecha)))
+    .sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")) || String(a.nombre || "").localeCompare(String(b.nombre || "")));
+  if (!estados.length) {
+    consultaEstadosBody.innerHTML = `<tr><td colspan="3" class="muted" style="text-align:center;padding:12px">Sin estados del personal en el rango.</td></tr>`;
+  } else {
+    estados.forEach(n => {
+      const st = NOVEDADES[n.estado] || NOVEDADES.PENDIENTE;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${excelDateToReadable(normalizeDateToISO(n.fecha || ""))}</td>
+        <td>${n.nombre || "-"}</td>
+        <td><span class="estado-tag tag-${st.class}">${n.estado || "-"}</span></td>
+      `;
+      consultaEstadosBody.appendChild(tr);
+    });
+  }
+
+  consultaProgramadosCount.textContent = String(programados.length);
+  consultaEstadosCount.textContent = String(estados.length);
+
+  // ===== Timeline / Gantt =====
+  if (!consultaTimeline) return;
+  const parseOpMinutes = (val) => {
+    if (val === null || val === undefined || val === "") return null;
+    if (typeof val === "number" && !Number.isNaN(val)) {
+      // Excel fraccion de dia (0..n)
+      return Math.round(val * 24 * 60);
+    }
+    const m = String(val).trim().match(/^(\d{1,2}):(\d{1,2})$/);
+    if (!m) return null;
+    const hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    if (Number.isNaN(hh) || Number.isNaN(mm) || mm < 0 || mm > 59) return null;
+    return (hh * 60) + mm;
+  };
+  const fmtOp = (mins) => {
+    if (mins === null || mins === undefined || Number.isNaN(mins)) return "--:--";
+    const hh = Math.floor(mins / 60) % 24;
+    const mm = Math.abs(mins % 60);
+    return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}`;
+  };
+  const timelineItems = [];
+  rows.forEach(r => {
+    const rowBase = getRowCanonicalBase(r, baseKey);
+    if (rowBase !== base) return;
+    const rowDate = normalizeDateToISO(fechaKey ? r[fechaKey] : "");
+    if (!isInRange(rowDate)) return;
+    const numeroRaw = String(numeroKey ? (r[numeroKey] || "") : "").trim();
+    const puestoRaw = String(puestoKey ? (r[puestoKey] || "") : "").trim();
+    const vehRaw = String(vehiculoKey ? (r[vehiculoKey] || "") : "").trim();
+    const isFicho = norm(numeroRaw).includes("FICHO");
+    const s1 = parseOpMinutes(horaInicio1Key ? r[horaInicio1Key] : null);
+    const s2 = parseOpMinutes(horaInicio2Key ? r[horaInicio2Key] : null);
+    const c1 = extractConductorName(key1 ? r[key1] : "") || UNASSIGNED_LABEL;
+    const c2 = extractConductorName(key2 ? r[key2] : "") || UNASSIGNED_LABEL;
+    let start = s1;
+    if ((start === null || start === undefined) && s2 !== null) start = s2;
+    if (start !== null && s2 !== null) start = Math.min(start, s2);
+    let end = parseOpMinutes(horaFinKey ? r[horaFinKey] : null);
+    if (start !== null && end !== null && end < start) end += 24 * 60;
+    timelineItems.push({
+      date: rowDate,
+      numero: numeroRaw || "-",
+      puesto: puestoRaw || "-",
+      veh: vehRaw || "-",
+      c1,
+      c2,
+      isFicho,
+      start,
+      end,
+      s1,
+      s2
+    });
+  });
+
+  if (!timelineItems.length) {
+    consultaTimeline.innerHTML = `<div class="gantt-empty">Sin programacion para el rango seleccionado.</div>`;
+    return;
+  }
+
+  const domainMin = 0;
+  const domainMax = 30 * 60; // hasta 30:00 operativo
+  const dayMap = new Map();
+  timelineItems
+    .sort((a,b) => (a.date || "").localeCompare(b.date || "") || (a.start ?? 99999) - (b.start ?? 99999))
+    .forEach(item => {
+      if (!dayMap.has(item.date)) dayMap.set(item.date, []);
+      dayMap.get(item.date).push(item);
+    });
+
+  consultaTimeline.innerHTML = "";
+  Array.from(dayMap.keys()).sort((a,b)=>a.localeCompare(b)).forEach(dayIso => {
+    const dayBlock = document.createElement("div");
+    dayBlock.className = "gantt-day";
+    dayBlock.innerHTML = `<div class="gantt-day-title">${excelDateToReadable(dayIso)}</div>`;
+    const items = dayMap.get(dayIso) || [];
+    items.forEach(it => {
+      const row = document.createElement("div");
+      row.className = "gantt-row";
+      const left = document.createElement("div");
+      left.className = "gantt-label";
+      const c1Hora = fmtOp(it.s1);
+      const c2Hora = fmtOp(it.s2);
+      const finHora = fmtOp(it.end);
+      const finExtra = (it.end !== null && it.end >= (24 * 60)) ? " (+1 dia)" : "";
+      left.innerHTML = `
+        <strong>${it.numero}</strong> | VEH ${it.veh} | ${it.puesto}<br>
+        <span class="consulta-mini"><strong>C1 ${c1Hora}:</strong> ${it.c1}</span><br>
+        <span class="consulta-mini"><strong>C2 ${c2Hora}:</strong> ${it.c2}</span><br>
+        <span class="consulta-mini"><strong>FIN:</strong> ${finHora}${finExtra}</span>
+      `;
+
+      const track = document.createElement("div");
+      track.className = "gantt-track";
+      const bar = document.createElement("div");
+      bar.className = `gantt-bar ${it.isFicho ? "ficho" : ""}`;
+      const effectiveStart = it.start ?? 0;
+      let effectiveEnd = it.end ?? (it.start !== null ? it.start + 30 : 60);
+      if (effectiveEnd <= effectiveStart) effectiveEnd = effectiveStart + 30;
+      const leftPct = Math.max(0, Math.min(100, ((effectiveStart - domainMin) / (domainMax - domainMin)) * 100));
+      const widthPct = Math.max(2, Math.min(100 - leftPct, ((effectiveEnd - effectiveStart) / (domainMax - domainMin)) * 100));
+      bar.style.left = `${leftPct}%`;
+      bar.style.width = `${widthPct}%`;
+      bar.textContent = it.isFicho
+        ? `FICHO salida | C1 ${c1Hora} | C2 ${c2Hora} | FIN ${finHora}${finExtra}`
+        : `C1 ${c1Hora} | C2 ${c2Hora} | FIN ${finHora}${finExtra}`;
+      track.appendChild(bar);
+      row.appendChild(left);
+      row.appendChild(track);
+      dayBlock.appendChild(row);
+    });
+    consultaTimeline.appendChild(dayBlock);
+  });
+}
+
 function renderAdminComplianceDashboard(){
   if (!adminComplianceCard || !adminComplianceBody || !adminComplianceDate || !adminComplianceSummary) return;
   adminComplianceCard.classList.toggle("hidden", !isSuperAdmin());
@@ -2677,6 +3000,8 @@ function renderNovedades(){
           <option value="DESCANSO" ${n.estado === 'DESCANSO' ? 'selected' : ''}>Descanso</option>
           <option value="VACACIONES" ${n.estado === 'VACACIONES' ? 'selected' : ''}>Vacaciones</option>
           <option value="RECONOCIMIENTO DE RUTA" ${n.estado === 'RECONOCIMIENTO DE RUTA' ? 'selected' : ''}>Reconocimiento de ruta</option>
+          <option value="DIA NO REMUNERADO" ${n.estado === 'DIA NO REMUNERADO' ? 'selected' : ''}>Dia no remunerado</option>
+          <option value="CALAMIDAD" ${n.estado === 'CALAMIDAD' ? 'selected' : ''}>Calamidad</option>
         </select>
       </td>
       <td>
@@ -2792,6 +3117,12 @@ function renderTable(){
     th.textContent = h;
     headRow.appendChild(th);
   });
+  const canDeleteRows = isSuperAdmin();
+  if (canDeleteRows) {
+    const thAction = document.createElement("th");
+    thAction.textContent = "Acciones";
+    headRow.appendChild(thAction);
+  }
   gridHead.appendChild(headRow);
 
   const baseKey = getBaseKey();
@@ -2893,7 +3224,7 @@ function renderTable(){
             <button class="btn-note" type="button">${noteText ? "Editar nota" : "Agregar nota"}</button>
           `;
         } else if (v) {
-          const match = v.match(/^(.*?)\s*\[(DISPONIBLE|INCAPACITADO|PERMISO|DESCANSO|VACACIONES|RECONOCIMIENTO DE RUTA)\]\s*$/);
+          const match = v.match(/^(.*?)\s*\[(DISPONIBLE|INCAPACITADO|PERMISO|DESCANSO|VACACIONES|RECONOCIMIENTO DE RUTA|DIA NO REMUNERADO|CALAMIDAD)\]\s*$/);
           if (match) {
             const nombre = match[1];
             const novedad = match[2];
@@ -3123,11 +3454,38 @@ function renderTable(){
 
       tr.appendChild(td);
     });
+
+    if (canDeleteRows) {
+      const tdAction = document.createElement("td");
+      const btnDel = document.createElement("button");
+      btnDel.className = "btn-small";
+      btnDel.textContent = "Eliminar fila";
+      btnDel.onclick = async () => {
+        const rowLabel = getSwapRowLabel(r, { numeroKey, puestoKey, iniciaKey });
+        const ok = confirm(`Eliminar esta fila?\n${rowLabel}`);
+        if (!ok) return;
+        const idx = rows.indexOf(r);
+        if (idx === -1) {
+          showToast("No se encontro la fila para eliminar.", "warn");
+          return;
+        }
+        rows.splice(idx, 1);
+        document.getElementById('btnExport').disabled = false;
+        renderTable();
+        renderDrivers();
+        renderNovedades();
+        showToast("Fila eliminada por administrador.", "ok");
+        await syncProgramacionRowsToSupabase("Fila eliminada por administrador.");
+      };
+      tdAction.appendChild(btnDel);
+      tr.appendChild(tdAction);
+    }
     gridBody.appendChild(tr);
   });
 
   renderDrivers();
   renderAdminComplianceDashboard();
+  renderConsultaBaseView();
 }
 
 /* ===================== PESTANAS ===================== */
@@ -3145,6 +3503,9 @@ document.querySelectorAll('.tab').forEach(tab => {
     // Si es la pestana de novedades, renderizar
     if (tabId === 'novedades') {
       renderNovedades();
+    }
+    if (tabId === 'consulta') {
+      renderConsultaBaseView();
     }
     if (tabId === 'debugsupabase') {
       renderSupabaseDebug();
@@ -3717,6 +4078,9 @@ document.getElementById("btnRemoveBase").onclick = () => {
 document.getElementById("btnReloadDrivers").onclick = loadDriversFromCSV;
 if (btnRefreshCompliance) btnRefreshCompliance.onclick = renderAdminComplianceDashboard;
 if (adminComplianceDate) adminComplianceDate.onchange = renderAdminComplianceDashboard;
+if (btnApplyConsulta) btnApplyConsulta.onclick = renderConsultaBaseView;
+if (consultaFrom) consultaFrom.onchange = renderConsultaBaseView;
+if (consultaTo) consultaTo.onchange = renderConsultaBaseView;
 document.getElementById("btnLoadHistoryProgramacion").onclick = () => {
   const sel = document.getElementById("historyProgramacion");
   const id = sel?.value || "";
@@ -3731,6 +4095,7 @@ document.getElementById("btnLoadHistoryProgramacion").onclick = () => {
   }
   applyProgramacionRecord(rec);
   renderAdminComplianceDashboard();
+  renderConsultaBaseView();
   showToast(`Historial cargado: ${rec.file_name || rec.id}`, "ok");
 };
 document.getElementById("btnEnterBase").onclick = () => enterBase(startBaseSelect.value);
@@ -3790,6 +4155,7 @@ async function initializeApp(){
   renderTable();
   renderDrivers();
   renderNovedades();
+  renderConsultaBaseView();
 }
 
 window.addEventListener("online", async () => {
@@ -3809,3 +4175,4 @@ initAuth();
 </script>
 </body>
 </html>
+
